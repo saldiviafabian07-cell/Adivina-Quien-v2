@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Adivina Quién — reparte personajes secretos para jugar presencialmente con amigos.">
+  <title>Adivina Quién</title>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#111827; --panel2:#182238; --text:#f8fafc; --muted:#94a3b8;
+      --accent:#8b5cf6; --accent2:#06b6d4; --danger:#fb7185; --ok:#34d399; --border:rgba(255,255,255,.09);
+      --shadow:0 24px 70px rgba(0,0,0,.36); --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:
+      radial-gradient(circle at 15% 10%,rgba(139,92,246,.18),transparent 30%),
+      radial-gradient(circle at 85% 20%,rgba(6,182,212,.14),transparent 28%),var(--bg);color:var(--text)}
+    body{min-height:100dvh}
+    button,input{font:inherit}
+    button{cursor:pointer;border:0}
+    .app{width:min(100%,720px);margin:0 auto;min-height:100dvh;padding:18px 16px 28px;display:flex;flex-direction:column}
+    .topbar{display:flex;align-items:center;justify-content:space-between;min-height:46px}
+    .brand{font-weight:900;letter-spacing:.05em;font-size:14px;opacity:.92}
+    .step{font-size:12px;color:var(--muted);background:rgba(255,255,255,.06);padding:7px 10px;border-radius:999px}
+    .screen{display:none;flex:1;align-items:center}
+    .screen.active{display:flex}
+    .card{width:100%;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid var(--border);box-shadow:var(--shadow);border-radius:var(--radius);padding:22px;backdrop-filter:blur(14px)}
+    .hero{padding:28px 20px;text-align:center}
+    .logo{font-size:clamp(42px,11vw,76px);line-height:.9;font-weight:1000;letter-spacing:-.065em;margin:8px 0 16px;background:linear-gradient(100deg,#fff 20%,#c4b5fd 52%,#67e8f9 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .subtitle{max-width:480px;margin:0 auto 28px;color:#cbd5e1;font-size:16px;line-height:1.55}
+    .btn{width:100%;padding:16px 18px;border-radius:16px;font-weight:800;color:white;background:linear-gradient(135deg,var(--accent),#6d28d9);box-shadow:0 12px 28px rgba(124,58,237,.28);transition:transform .15s ease,filter .15s ease}
+    .btn:active{transform:scale(.98)} .btn:hover{filter:brightness(1.05)}
+    .btn.secondary{background:rgba(255,255,255,.07);box-shadow:none;border:1px solid var(--border)}
+    .btn.ghost{background:transparent;box-shadow:none;color:#cbd5e1;border:1px solid var(--border)}
+    .btn.danger{background:linear-gradient(135deg,#f43f5e,#be123c)}
+    .btn.success{background:linear-gradient(135deg,#10b981,#047857)}
+    .actions{display:grid;gap:10px;margin-top:18px}
+    .title{font-size:28px;line-height:1.08;margin:0 0 8px;letter-spacing:-.03em}
+    .muted{color:var(--muted);line-height:1.45}
+    .section{margin-top:20px}
+    .label{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 9px}
+    .counter{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center}
+    .counter button{height:52px;border-radius:15px;background:rgba(255,255,255,.07);color:#fff;border:1px solid var(--border);font-size:25px}
+    .counter-value{height:52px;border-radius:15px;background:rgba(255,255,255,.05);display:grid;place-items:center;font-size:22px;font-weight:900;border:1px solid var(--border)}
+    .names{display:grid;gap:10px;max-height:43dvh;overflow:auto;padding-right:2px}
+    .input{width:100%;background:rgba(255,255,255,.055);color:#fff;border:1px solid var(--border);padding:14px 15px;border-radius:14px;outline:none}
+    .input:focus{border-color:rgba(139,92,246,.75);box-shadow:0 0 0 3px rgba(139,92,246,.12)}
+    .chips{display:flex;flex-wrap:wrap;gap:9px}
+    .chip{padding:11px 13px;border-radius:999px;background:rgba(255,255,255,.055);color:#cbd5e1;border:1px solid var(--border);font-weight:700;font-size:13px}
+    .chip.selected{background:rgba(139,92,246,.22);border-color:rgba(167,139,250,.65);color:#fff}
+    .difficulty{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    .diff{padding:14px 10px;border-radius:15px;background:rgba(255,255,255,.055);border:1px solid var(--border);color:#cbd5e1;font-weight:800}
+    .diff.selected{background:linear-gradient(135deg,rgba(6,182,212,.2),rgba(139,92,246,.2));border-color:rgba(103,232,249,.55);color:#fff}
+    .info{padding:13px 14px;border-radius:15px;background:rgba(6,182,212,.08);border:1px solid rgba(103,232,249,.18);color:#c8f8ff;font-size:13px;line-height:1.45}
+    .center{text-align:center}
+    .turn-name{font-size:clamp(38px,10vw,60px);font-weight:1000;letter-spacing:-.05em;margin:10px 0}
+    .privacy{font-size:18px;font-weight:900;line-height:1.2}
+    .warn{font-size:15px;color:#fda4af;margin-top:8px}
+    .personaje{font-size:clamp(38px,9vw,64px);font-weight:1000;letter-spacing:-.05em;margin:22px 0 8px}
+    .tag{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:999px;background:rgba(255,255,255,.07);color:#dbeafe;border:1px solid var(--border);font-size:12px;font-weight:800}
+    .reveal-box{background:radial-gradient(circle at 50% 35%,rgba(139,92,246,.22),transparent 44%),rgba(255,255,255,.03);border:1px solid var(--border);padding:28px 18px;border-radius:22px;text-align:center;margin:16px 0}
+    .timer{font-size:12px;color:#94a3b8;margin-top:14px}
+    .progress{height:7px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden;margin:14px 0 22px}
+    .progress>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s ease}
+    .summary{display:grid;gap:8px;margin-top:18px}
+    .summary-row{padding:12px 13px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid var(--border);display:flex;justify-content:space-between;gap:12px}
+    .small{font-size:12px;color:var(--muted)}
+    .footer{padding-top:12px;text-align:center;color:#64748b;font-size:11px}
+    @media (min-width:700px){.app{padding:26px 20px}.card{padding:28px}.hero{padding:44px 34px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar"><div class="brand">ADIVINA QUIÉN</div><div class="step" id="stepBadge"></div></div>
+
+  <section class="screen active" id="home">
+    <div class="card hero">
+      <div class="logo">ADIVINA<br>QUIÉN</div>
+      <p class="subtitle">Descubre quién eres antes de que tus amigos te lo hagan demasiado fácil.</p>
+      <div class="actions"><button class="btn" id="newGameBtn">NUEVA PARTIDA</button></div>
+      <div class="footer">Sin cuentas · Un solo celular · Juego presencial</div>
+    </div>
+  </section>
+
+  <section class="screen" id="setup">
+    <div class="card">
+      <h1 class="title">Configura la partida</h1><p class="muted">Elige cuántos juegan y después escribe sus nombres.</p>
+      <div class="section"><span class="label">Cantidad de jugadores</span><div class="counter"><button id="minusPlayers">−</button><div class="counter-value" id="playerCount">5</div><button id="plusPlayers">+</button></div></div>
+      <div class="section"><span class="label">Nombres</span><div class="names" id="namesBox"></div></div>
+      <div class="section"><span class="label">Temáticas</span><div class="chips" id="categoryBox"></div></div>
+      <div class="section"><span class="label">Dificultad</span><div class="difficulty"><button class="diff" data-diff="facil">Fácil</button><button class="diff" data-diff="media">Media</button><button class="diff" data-diff="dificil">Difícil</button></div></div>
+      <div class="section info">La app no muestra tu personaje cuando te toca. Una persona sostiene el celular mientras los demás miran y luego lo ocultan.</div>
+      <div class="actions"><button class="btn" id="startGameBtn">GENERAR PERSONAJES</button><button class="btn secondary" id="backHomeBtn">VOLVER</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="pass">
+    <div class="card center">
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="small" id="roundText"></div>
+      <h2 class="privacy">AHORA ES EL TURNO DE</h2>
+      <div class="turn-name" id="turnName"></div>
+      <p class="muted">Pasa el celular a esta persona.</p>
+      <p class="warn">Los demás no deben mirar todavía.</p>
+      <div class="actions"><button class="btn" id="readyBtn">ESTOY LISTO</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="warning">
+    <div class="card center">
+      <div class="tag">🔒 REPARTO SECRETO</div>
+      <h1 class="title" style="margin-top:18px">⚠️ ATENCIÓN</h1>
+      <div class="privacy" id="warningName"></div>
+      <p class="muted">El jugador debe mirar hacia otro lado.<br><strong>Los demás jugadores deben mirar la pantalla.</strong></p>
+      <div class="actions"><button class="btn danger" id="showBtn">MOSTRAR PERSONAJE</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="reveal">
+    <div class="card center">
+      <div class="tag">👀 SOLO PARA LOS DEMÁS</div>
+      <div class="reveal-box">
+        <div class="small">PERSONAJE DE</div>
+        <div class="small" id="revealPlayer"></div>
+        <div class="personaje" id="characterName"></div>
+        <div class="tag" id="characterCategory"></div>
+      </div>
+      <div class="privacy">NO SE LO DIGAS A <span id="doNotTell"></span></div>
+      <div class="timer" id="timerText">Mírenlo con calma y luego ocúltenlo.</div>
+      <div class="actions"><button class="btn success" id="hideBtn">OCULTAR PERSONAJE</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="next">
+    <div class="card center">
+      <div class="tag">✓ PERSONAJE OCULTO</div>
+      <h1 class="title" style="margin-top:18px">SIGUIENTE</h1>
+      <div class="turn-name" id="nextName"></div>
+      <p class="muted">Pasa el celular al siguiente jugador.</p>
+      <div class="actions"><button class="btn" id="continueBtn">CONTINUAR</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="finish">
+    <div class="card center">
+      <div class="tag">🎉 PARTIDA PREPARADA</div>
+      <h1 class="title" style="font-size:40px;margin-top:18px">¡TODOS LISTOS!</h1>
+      <p class="muted">Todos conocen los personajes. Dejen el celular y comiencen a jugar.</p>
+      <div class="summary" id="summaryBox"></div>
+      <div class="actions"><button class="btn" id="playBtn">EMPEZAR A JUGAR</button><button class="btn secondary" id="restartBtn">NUEVA PARTIDA</button></div>
+      <div class="footer">La app termina aquí. Las preguntas y respuestas son presenciales.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+window.baseDeDatos = [
+  // ==========================================
+  // 1. LOS SIMPSON
+  // ==========================================
+  { id: 1, nombre: "Homero Simpson", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 2, nombre: "Marge Simpson", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 3, nombre: "Bart Simpson", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 4, nombre: "Lisa Simpson", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 5, nombre: "Maggie Simpson", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 6, nombre: "Sr. Burns", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 7, nombre: "Ned Flanders", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 8, nombre: "Moe Szyslak", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 9, nombre: "Krusty el payaso", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 10, nombre: "Milhouse Van Houten", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 11, nombre: "Jefe Gorgory", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 12, nombre: "Apu Nahasapeemapetilon", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 13, nombre: "Nelson Muntz", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 14, nombre: "Director Skinner", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 15, nombre: "Barney Gumble", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 16, nombre: "El Abuelo (Abraham Simpson)", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 17, nombre: "Bob Patiño", categoria: "Los Simpson", dificultad: "facil" },
+  { id: 18, nombre: "Rafa Gorgory", categoria: "Los Simpson", dificultad: "facil" },
+
+  // ==========================================
+  // 2. MALCOLM IN THE MIDDLE
+  // ==========================================
+  { id: 19, nombre: "Malcolm", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 20, nombre: "Lois", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 21, nombre: "Hal", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 22, nombre: "Reese", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 23, nombre: "Dewey", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 24, nombre: "Francis", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 25, nombre: "Stevie Kenarban", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 26, nombre: "Craig Feldspar", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 27, nombre: "La abuela Ida", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 28, nombre: "Piama", categoria: "Malcolm in the Middle", dificultad: "facil" },
+  { id: 29, nombre: "Abe Kenarban", categoria: "Malcolm in the Middle", dificultad: "facil" },
+
+  // ==========================================
+  // 3. CANTANTES
+  // ==========================================
+  { id: 30, nombre: "Michael Jackson", categoria: "Cantantes", dificultad: "facil" },
+  { id: 31, nombre: "Bad Bunny", categoria: "Cantantes", dificultad: "facil" },
+  { id: 32, nombre: "Shakira", categoria: "Cantantes", dificultad: "facil" },
+  { id: 33, nombre: "Daddy Yankee", categoria: "Cantantes", dificultad: "facil" },
+  { id: 34, nombre: "Karol G", categoria: "Cantantes", dificultad: "facil" },
+  { id: 35, nombre: "Billie Eilish", categoria: "Cantantes", dificultad: "facil" },
+  { id: 36, nombre: "Chayanne", categoria: "Cantantes", dificultad: "facil" },
+  { id: 37, nombre: "Duki", categoria: "Cantantes", dificultad: "facil" },
+  { id: 38, nombre: "Quevedo", categoria: "Cantantes", dificultad: "facil" },
+  { id: 39, nombre: "Kidd Voodoo", categoria: "Cantantes", dificultad: "facil" },
+  { id: 40, nombre: "Kanye West", categoria: "Cantantes", dificultad: "facil" },
+  { id: 41, nombre: "Wisin y Yandel", categoria: "Cantantes", dificultad: "facil" },
+  { id: 42, nombre: "Marcianeke", categoria: "Cantantes", dificultad: "facil" },
+  { id: 43, nombre: "Pailita", categoria: "Cantantes", dificultad: "facil" },
+  { id: 44, nombre: "Paloma Mami", categoria: "Cantantes", dificultad: "facil" },
+
+  // ==========================================
+  // 4. MEMES DE CHILE
+  // ==========================================
+  { id: 45, nombre: "El Papi Micky", categoria: "Memes de Chile", dificultad: "facil" },
+  { id: 46, nombre: "René Puente", categoria: "Memes de Chile", dificultad: "facil" },
+  { id: 47, nombre: "Diego González", categoria: "Memes de Chile", dificultad: "facil" },
+  { id: 48, nombre: "Naya Fácil", categoria: "Memes de Chile", dificultad: "facil" },
+  { id: 49, nombre: "JB The Voice", categoria: "Memes de Chile", dificultad: "facil" },
+  { id: 50, nombre: "Carlitos Vera", categoria: "Memes de Chile", dificultad: "facil" },
+
+  // ==========================================
+  // 5. CARTOON NETWORK
+  // ==========================================
+  { id: 51, nombre: "Goku (Dragon Ball Z)", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 52, nombre: "Finn el humano", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 53, nombre: "Jake el perro", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 54, nombre: "Mordecai", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 55, nombre: "Rigby", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 56, nombre: "Gumball Watterson", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 57, nombre: "Ben 10", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 58, nombre: "Johnny Bravo", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 59, nombre: "Dexter", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 60, nombre: "Coraje el perro cobarde", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 61, nombre: "Bombón", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 62, nombre: "Burbuja", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 63, nombre: "Bellota", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 64, nombre: "Puro Hueso", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 65, nombre: "Billy", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 66, nombre: "Mandy", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 67, nombre: "Ed", categoria: "Cartoon Network", dificultad: "facil" },
+  { id: 68, nombre: "Steven Universe", categoria: "Cartoon Network", dificultad: "facil" },
+
+  // ==========================================
+  // 6. NICKELODEON
+  // ==========================================
+  { id: 69, nombre: "Bob Esponja", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 70, nombre: "Patricio Estrella", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 71, nombre: "Calamardo Tentáculos", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 72, nombre: "Don Cangrejo", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 73, nombre: "Timmy Turner", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 74, nombre: "Cosmo", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 75, nombre: "Wanda", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 76, nombre: "Arnold", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 77, nombre: "Helga Pataki", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 78, nombre: "Carly Shay (iCarly)", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 79, nombre: "Drake", categoria: "Nickelodeon", dificultad: "facil" },
+  { id: 80, nombre: "Josh", categoria: "Nickelodeon", dificultad: "facil" },
+
+  // ==========================================
+  // 7. FUTBOLISTAS
+  // ==========================================
+  { id: 81, nombre: "Cristiano Ronaldo", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 82, nombre: "Lionel Messi", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 83, nombre: "Alexis Sánchez", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 84, nombre: "Arturo Vidal", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 85, nombre: "Neymar", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 86, nombre: "Kylian Mbappé", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 87, nombre: "Claudio Bravo", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 88, nombre: "Ronaldinho", categoria: "Futbolistas", dificultad: "facil" },
+  { id: 89, nombre: "Erling Haaland", categoria: "Futbolistas", dificultad: "facil" },
+
+  // ==========================================
+  // 8. PELÍCULAS
+  // ==========================================
+  { id: 90, nombre: "Harry Potter", categoria: "Películas", dificultad: "facil" },
+  { id: 91, nombre: "Jack Sparrow", categoria: "Películas", dificultad: "facil" },
+  { id: 92, nombre: "Joker / El Guasón", categoria: "Películas", dificultad: "facil" },
+  { id: 93, nombre: "Shrek", categoria: "Películas", dificultad: "facil" },
+  { id: 94, nombre: "Batman", categoria: "Películas", dificultad: "facil" },
+  { id: 95, nombre: "Spiderman", categoria: "Películas", dificultad: "facil" },
+  { id: 96, nombre: "Buzz Lightyear", categoria: "Películas", dificultad: "facil" },
+  { id: 97, nombre: "Woody", categoria: "Películas", dificultad: "facil" },
+  { id: 98, nombre: "El Gato con Botas", categoria: "Películas", dificultad: "facil" },
+  { id: 99, nombre: "Burro (Shrek)", categoria: "Películas", dificultad: "facil" },
+
+  // ==========================================
+  // 9. FARÁNDULA Y POLÍTICA CHILENA
+  // ==========================================
+  { id: 100, nombre: "Felipe Camiroaga", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 101, nombre: "Pamela Díaz ('La Fiera')", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 102, nombre: "Patricia Maldonado", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 103, nombre: "Junior Playboy", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 104, nombre: "Kike Morandé", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 105, nombre: "Martín Cárcamo", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 106, nombre: "Sebastián Piñera", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 107, nombre: "José Antonio Kast", categoria: "Farándula Chilena", dificultad: "facil" },
+  { id: 108, nombre: "Karol Dance", categoria: "Farándula Chilena", dificultad: "facil" },
+
+  // ==========================================
+  // 10. ANIME
+  // ==========================================
+  { id: 109, nombre: "Goku", categoria: "Anime", dificultad: "facil" },
+  { id: 110, nombre: "Vegeta", categoria: "Anime", dificultad: "facil" },
+  { id: 111, nombre: "Naruto Uzumaki", categoria: "Anime", dificultad: "facil" },
+  { id: 112, nombre: "Light Yagami", categoria: "Anime", dificultad: "facil" },
+  { id: 113, nombre: "L", categoria: "Anime", dificultad: "facil" },
+  { id: 114, nombre: "Eren Yeager", categoria: "Anime", dificultad: "facil" },
+  { id: 115, nombre: "Levi Ackerman", categoria: "Anime", dificultad: "facil" },
+  { id: 116, nombre: "Senku", categoria: "Anime", dificultad: "facil" },
+  { id: 117, nombre: "Saitama", categoria: "Anime", dificultad: "facil" },
+  { id: 118, nombre: "Pikachu", categoria: "Anime", dificultad: "facil" },
+  { id: 119, nombre: "Ash Ketchum", categoria: "Anime", dificultad: "facil" },
+
+  // ==========================================
+  // 11. YOUTUBERS / STREAMERS
+  // ==========================================
+  { id: 120, nombre: "ElRubius", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 121, nombre: "Ibai Llanos", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 122, nombre: "AuronPlay", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 123, nombre: "Luisito Comunica", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 124, nombre: "Vegetta777", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 125, nombre: "Germán Garmendia (HolaSoyGerman)", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 126, nombre: "Dylantero Sin Memoria", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 127, nombre: "Fernanfloo", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 128, nombre: "TheGrefg", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 129, nombre: "El Mariana", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 130, nombre: "IShowSpeed", categoria: "Youtubers / Streamers", dificultad: "facil" },
+  { id: 131, nombre: "MrBeast", categoria: "Youtubers / Streamers", dificultad: "facil" }
+];
+</script>
+<script>
+(() => {
+  const screens = ['home','setup','pass','warning','reveal','next','finish'];
+  const baseDeDatos = window.baseDeDatos || [];
+  const state = { players: 5, names: [], categories: [], difficulty: 'media', assignments: [], index: 0 };
+
+  const $ = id => document.getElementById(id);
+  function show(id) {
+    screens.forEach(s => $(s).classList.toggle('active', s === id));
+    const labels = {home:'',setup:'1 / 3',pass:'2 / 3',warning:'2 / 3',reveal:'2 / 3',next:'2 / 3',finish:'3 / 3'};
+    $('stepBadge').textContent = labels[id] || '';
+  }
+
+  function normalizeNames() {
+    const values = [...document.querySelectorAll('#namesBox input')].map((i,idx) => i.value.trim() || `Jugador ${idx+1}`);
+    state.names = values;
+  }
+
+  function renderNames() {
+    const old = state.names.slice();
+    $('namesBox').innerHTML = '';
+    for (let i=0;i<state.players;i++) {
+      const input = document.createElement('input');
+      input.className='input'; input.maxLength=30; input.placeholder=`Nombre ${i+1}`; input.value=old[i] || '';
+      input.addEventListener('input', normalizeNames);
+      $('namesBox').appendChild(input);
+    }
+    normalizeNames();
+  }
+
+  function renderCategories() {
+    const categories = [...new Set(baseDeDatos.map(p => p.categoria))];
+    $('categoryBox').innerHTML='';
+    categories.forEach(cat => {
+      const b=document.createElement('button'); b.className='chip'; b.textContent=cat;
+      b.addEventListener('click',()=>{b.classList.toggle('selected');state.categories=[...document.querySelectorAll('.chip.selected')].map(x=>x.textContent)});
+      $('categoryBox').appendChild(b);
+    });
+  }
+
+  function setDifficulty(value){
+    state.difficulty=value;
+    document.querySelectorAll('.diff').forEach(b=>b.classList.toggle('selected',b.dataset.diff===value));
+  }
+
+  function shuffle(arr){
+    const a=[...arr];
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    return a;
+  }
+
+  function difficultyPool(selectedDifficulty, pool) {
+    const exact = pool.filter(p => p.dificultad === selectedDifficulty);
+    if (exact.length >= state.players) return exact;
+    if (selectedDifficulty === 'media') {
+      return [...exact, ...pool.filter(p=>p.dificultad==='facil')];
+    }
+    if (selectedDifficulty === 'dificil') {
+      return [...exact, ...pool.filter(p=>p.dificultad==='media'), ...pool.filter(p=>p.dificultad==='facil')];
+    }
+    return exact.length ? exact : pool;
+  }
+
+  function generateAssignments(){
+    normalizeNames();
+    if(state.names.length!==state.players) return alert('Completa los nombres de todos los jugadores.');
+    if(!state.categories.length) return alert('Selecciona al menos una temática.');
+    let pool = baseDeDatos.filter(p=>state.categories.includes(p.categoria));
+    pool = shuffle(difficultyPool(state.difficulty,pool));
+    if(pool.length < state.players) return alert(`No hay suficientes personajes únicos con estas temáticas. Hay ${pool.length} disponibles y necesitas ${state.players}.`);
+    state.assignments = pool.slice(0,state.players).map((character,i)=>({player:state.names[i],character}));
+    state.index=0;
+    renderPass(); show('pass');
+  }
+
+  function renderPass(){
+    const a=state.assignments[state.index];
+    $('turnName').textContent=a.player;
+    $('roundText').textContent=`Jugador ${state.index+1} de ${state.players}`;
+    $('progressBar').style.width=`${((state.index)/state.players)*100}%`;
+  }
+
+  function renderWarning(){
+    const a=state.assignments[state.index];
+    $('warningName').innerHTML=`<strong>${escapeHtml(a.player)}</strong> NO DEBE MIRAR LA PANTALLA.`;
+  }
+
+  function renderReveal(){
+    const a=state.assignments[state.index];
+    $('revealPlayer').textContent=a.player;
+    $('characterName').textContent=a.character.nombre;
+    $('characterCategory').textContent=a.character.categoria;
+    $('doNotTell').textContent=a.player;
+  }
+
+  function renderNext(){
+    if(state.index + 1 >= state.players){
+      const rows=state.assignments.map(a=>`<div class="summary-row"><span>${escapeHtml(a.player)}</span><span class="small">personaje repartido</span></div>`).join('');
+      $('summaryBox').innerHTML=rows;
+      show('finish');
+      return;
+    }
+    state.index++;
+    $('nextName').textContent=state.assignments[state.index].player;
+    show('next');
+  }
+
+  function escapeHtml(s){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+
+  $('newGameBtn').onclick=()=>{state.names=[];state.categories=[];state.difficulty='media';renderNames();renderCategories();setDifficulty('media');show('setup')};
+  $('backHomeBtn').onclick=()=>show('home');
+  $('minusPlayers').onclick=()=>{if(state.players>2){state.players--; $('playerCount').textContent=state.players;renderNames()}};
+  $('plusPlayers').onclick=()=>{if(state.players<20){state.players++; $('playerCount').textContent=state.players;renderNames()}};
+  document.querySelectorAll('.diff').forEach(b=>b.onclick=()=>setDifficulty(b.dataset.diff));
+  $('startGameBtn').onclick=generateAssignments;
+  $('readyBtn').onclick=()=>{renderWarning();show('warning')};
+  $('showBtn').onclick=()=>{renderReveal();show('reveal')};
+  $('hideBtn').onclick=renderNext;
+  $('continueBtn').onclick=()=>{renderPass();show('pass')};
+  $('restartBtn').onclick=()=>{state.players=5;$('playerCount').textContent='5';state.names=[];state.categories=[];renderNames();renderCategories();setDifficulty('media');show('setup')};
+  $('playBtn').onclick=()=>{ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $('stepBadge').textContent=''; alert('¡A jugar! Dejen el celular y comiencen las preguntas.'); };
+
+  renderNames();renderCategories();setDifficulty('media');
+})();
+</script>
+</body>
+</html>
